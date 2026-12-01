@@ -1,0 +1,120 @@
+# Presentation script (8 minutes)
+
+About 1,050 words, roughly 130 words per minute. Running times are cumulative.
+
+---
+
+## Title slide (0:00–0:15)
+
+Hi everyone. I'm Chenghao. This project is the fourth AI agent I've built this semester. I'll spend a few minutes on all four, because Project 4 is built on the other three.
+
+## Slide 1. Four agents, one design (0:15–0:50)
+
+The four agents are:
+- **dr-agent** for dimension reduction,
+- **genagent** for generative modeling,
+- **mmrl** for multimodal representation learning,
+- **bioagent**, this project, which decides the whole analysis strategy from a dataset and an objective.
+
+All four are Claude Code plugins with Claude Opus as the decision maker. Each run is one command, headless, with no human input after launch. Project 4 reuses the toolkits from the first three as 69 tools.
+
+## Slide 2. Shared architecture (0:50–1:40)
+
+All four share the same architecture. The language model makes the decisions, and a Python toolkit does all the computing. The toolkit has no language-model code in it.
+
+That split gives four guarantees:
+- **Locked core.** The agent chooses and wires methods but cannot write model code, so every number comes from tested code.
+- **Registered plan.** Candidates, baselines and margins are fixed before any results exist, and a validator refuses bad plans.
+- **Evidence-cited decisions.** Every decision is logged with evidence keys that must point to values the run actually computed.
+- **Replay.** The run directory is the only state, so we can re-run the computation without the model.
+
+## Slide 3. dr-agent (1:40–2:25)
+
+Project 1 does dimension reduction on unseen data. It profiles the data, then nominates each method or rejects it with a reason. It tunes the dimension for each candidate and always includes PCA baselines.
+
+The key idea: the winner is the *smallest* dimension within a margin of the best score. It also reports a "path of winners", which says how much one extra dimension is worth. On PBMC3k, 83-dimensional PCA scored best, but Isomap with 7 dimensions wins once a dimension costs more than 0.002 of score.
+
+The lesson: a cited number is a real number, but it can still be over-read.
+
+## Slide 4. genagent (2:25–3:10)
+
+Project 2 is generative modeling. It turns the objective into generation, class balancing, or representation, and picks models from different families.
+
+Two moments stood out:
+- **PathMNIST.** The top-ranked diffusion model was memorising four classes. The agent refused it. Its hypothesis was that strong guidance pushes samples toward training prototypes, so it retrained with lower guidance, and recall went from 0.55 to 0.82.
+- **PBMC3k.** There were only nine megakaryocytes, so it capped how much of each class could be synthetic.
+
+The lesson: the agent reasons beyond the ranking score.
+
+## Slide 5. mmrl (3:10–3:55)
+
+Project 3 learns joint representations of two modalities. Each candidate is a preprocessing, encoding and fusion pipeline, always compared with baselines and single-modality arms.
+
+- **PBMC Multiome.** The agent dropped the ATAC component that tracks sequencing depth. Learned alignment with VICReg, not simple concatenation, gave the gain.
+- **ROCO.** Nothing beat zero-shot BiomedCLIP. Fine-tuning overfit, and the agent diagnosed that and reported it.
+
+The lesson: refine with hypotheses, and report failed ones as findings.
+
+## Slide 6. bioagent pipeline (3:55–5:00)
+
+Now Project 4. One command takes a dataset and an objective.
+
+1. `init` profiles the data and runs deterministic **challenge detectors**.
+2. The agent maps the objective onto a fixed set of goals.
+3. The registry lists the tools that fit this data.
+4. The agent writes a plan, which is validated and locked.
+5. Execute runs the steps.
+6. The agent may revise once.
+7. It writes the report.
+
+What's new compared with the earlier agents:
+- Every detected challenge must be addressed or dismissed in the plan.
+- Choices are **comparisons** against the simplest baseline. A challenger must win most metrics by more than 0.02, otherwise the baseline stays.
+- Success criteria are set **before** execution.
+- Reference labels only audit results, except in prediction tasks.
+- The narrative can cite numbers only as evidence tokens. If the model types a number directly, the renderer rejects it.
+
+## Slide 7. Challenges (5:00–5:50)
+
+Here are the challenges the agent found on its own.
+
+- **PBMC.** Extreme sparsity, so it used PCA for RNA and LSI for ATAC. The first ATAC component correlated 0.91 with sequencing depth, so it dropped it.
+- **ROCO.** The imaging modality is named in 63% of the captions. Predicting modality from captions would just be keyword matching, so it predicted from images only. It also flagged that BiomedCLIP was pretrained on the same source and audited near-duplicates.
+
+Same command, model and budget, but very different plans: 39 steps against 19, with different primary goals.
+
+## Slide 8. Results (5:50–6:50)
+
+- **PBMC** (14 minutes, about two dollars). WNN beat the RNA-only baseline on label-free metrics. There were 17 populations with ARI 0.72, and annotation matched the reference lineage 99.6% of the time. It honestly reported the one failed criterion: WNN did not beat RNA-only on the reference labels, which are themselves RNA-derived.
+- **ROCO** (about nine minutes). The frozen BiomedCLIP baseline was kept, with test recall at 10 of 0.92 against near zero for shuffled captions. Modality from images alone reached macro-F1 0.92, and swapped captions were detected with AUROC 0.995.
+
+Keeping the baseline is a finding, not a failure. It matches what mmrl found in Project 3.
+
+## Slide 9. What changed (6:50–7:25)
+
+Looking across the four agents, each one moved more checks from the prompt into code:
+- dr-agent introduced the locked toolbox and evidence-cited decisions.
+- genagent added objective interpretation and refinement.
+- mmrl added required baselines.
+- bioagent added challenge detectors, typed tools, margin-based comparisons, pre-registered criteria and evidence tokens.
+
+The model keeps the judgment, and the toolkit enforces the rules.
+
+## Slide 10. Strengths and limitations (7:25–8:00)
+
+**Strengths:** the strategy adapts to the data, the decisions are constrained and auditable, and a run costs two to three dollars.
+
+**Limitations:**
+- The model's choices aren't deterministic, and each run uses one seed.
+- Defaults matter. On ROCO the contrastive heads never left their starting point, so alignment was only partly tested. I've since fixed the agent's guidance for that case.
+- The agents were developed on the same datasets they were shown on.
+
+Thank you.
+
+---
+
+**If short on time:** shorten slides 3–5 to one sentence each, i.e. the lesson line.
+**Likely questions:**
+- *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
+- *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
+- *Why did alignment fail on ROCO?* BiomedCLIP was pretrained on PubMed Central, the same source ROCO comes from, so there's little left to adapt. CCA was really tested and was worse. The contrastive heads overfit.
