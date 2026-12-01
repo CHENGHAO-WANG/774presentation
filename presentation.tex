@@ -1,0 +1,275 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{metropolis}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\setbeamertemplate{frame footer}{Chenghao Wang \quad BIOS 774 Project 4}
+\setbeamerfont{footnote}{size=\tiny}
+
+\title{Four AI agents for biomedical data analysis}
+\subtitle{dr-agent $\cdot$ genagent $\cdot$ mmrl $\cdot$ bioagent}
+\author{Chenghao Wang}
+\date{BIOS 774, Project 4}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------- 1
+\begin{frame}{Four agents, one design}
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Project & Agent & What it decides & Datasets \\
+\midrule
+1 & \textbf{dr-agent} & which dimension-reduction pipelines, which $d$ & PBMC3k, PathMNIST \\
+2 & \textbf{genagent} & which generative models, how to use synthetic data & PathMNIST, PBMC3k \\
+3 & \textbf{mmrl} & how to represent and fuse two modalities & 10x Multiome PBMC, ROCOv2 \\
+4 & \textbf{bioagent} & the whole analysis strategy, from data and objective & 10x Multiome PBMC, ROCOv2 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+All four: Claude Code plugin, Claude Opus 5.5 as decision maker, one command per run,
+headless, no human input after launch.
+
+\vspace{0.5em}
+\alert{Project 4 reuses the toolkits of Projects 1--3 as 69 tools.}
+\end{frame}
+
+% ---------------------------------------------------------------- 2
+\begin{frame}{Shared architecture: the model decides, the toolkit computes}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, font=\small, inner sep=4pt},
+  >={Stealth[length=2mm]}]
+\node[box, text width=3.8cm] (llm) {\textbf{Decision layer}\\ skill + decision guide\\
+  objective, plan, inspection,\\ refinement, narrative};
+\node[box, right=1.2cm of llm, text width=3.8cm] (tk) {\textbf{Computation layer}\\
+  Python toolkit, no LLM code\\ methods, metrics, validator,\\ report renderer};
+\node[box, right=1.0cm of tk, text width=3.0cm] (run) {\textbf{Run directory}\\
+  the only state\\ decision + command logs};
+\draw[->] ([yshift=3pt]llm.east) -- node[above, font=\scriptsize]{CLI} ([yshift=3pt]tk.west);
+\draw[<-] ([yshift=-3pt]llm.east) -- node[below, font=\scriptsize]{JSON} ([yshift=-3pt]tk.west);
+\draw[<->] (tk) -- (run);
+\end{tikzpicture}
+
+\vspace{0.8em}
+\raggedright\small
+\begin{itemize}
+\item \textbf{Locked core:} the agent chooses and wires methods but cannot write model code.
+\item \textbf{Registered plan:} candidates, baselines, margins fixed \emph{before} results;
+  a validator refuses bad plans.
+\item \textbf{Evidence-cited decisions:} every choice logged with keys that must resolve to computed values.
+\item \textbf{Replay:} re-runs the computation without the model.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+\begin{frame}{Project 1 -- dr-agent: dimension reduction on unseen data}
+\small
+\begin{itemize}
+\item Profiles the data, nominates or \emph{rejects} each method with a reason (PCA,
+  kernel PCA, Isomap, diffusion maps, Laplacian eigenmaps, MDS, LLE, \dots).
+\item Tunes $d$ per candidate; score = trustworthiness, continuity, Shepard
+  (+ label metrics); compulsory linear and selected-feature PCA baselines.
+\item Winner = \textbf{smallest $d$ within a non-inferiority margin} of the leader;
+  ``path of winners'' shows the price of each extra dimension.
+\end{itemize}
+\vspace{0.5em}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & PBMC3k & PathMNIST \\
+\midrule
+Winner & selected-feature PCA, $d=83$ (0.905) & linear PCA, $d=38$ (0.804) \\
+Trade-off & Isomap $d=7$ wins if a dim.\ costs $>0.0022$ & kernel PCA $d=3$ if $>0.0031$ \\
+Run & 10.7 min, \$2.10 & 31 min, \$2.17 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+\alert{Lesson:} citation integrity $\neq$ truth -- a real number can still be over-read.
+\end{frame}
+
+% ---------------------------------------------------------------- 4
+\begin{frame}{Project 2 -- genagent: generative modeling}
+\small
+\begin{itemize}
+\item Objective $\to$ generation, class balancing, representation or anomaly detection;
+  picks 2--4 models from different families (DDPM, VAEs/scVI/scANVI, GANs, flows, PPCA/GPLVM).
+\item Evaluates fidelity, diversity, C2ST, train-on-synthetic, class consistency and a
+  \textbf{memorisation probe}.
+\end{itemize}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\textbf{PathMNIST, generation}\\
+DDPM (guidance 2.0) led, but 4 classes flagged for memorisation. Agent hypothesised that
+guidance pushes samples to prototypes, retrained at 1.0: recall 0.55 $\to$ 0.82, 1 flag.
+\column{0.49\textwidth}
+\textbf{PBMC3k, augment rare cells}\\
+9 megakaryocytes in training: agent capped the synthetic:real ratio; chose
+label-conditioned count models; latent-diffusion scVI won on a per-class probe.
+\end{columns}
+\vspace{0.6em}
+\alert{Lesson:} the agent reasons beyond the ranking score (refused a top-ranked memorising model).
+\end{frame}
+
+% ---------------------------------------------------------------- 5
+\begin{frame}{Project 3 -- mmrl: multimodal representation learning}
+\small
+\begin{itemize}
+\item Candidate = per-modality preprocessing $\to$ stage method $\to$ fusion
+  (concat, CCA, DCCA, CLIP-InfoNCE, VICReg, Barlow, multimodal VAE, zero-shot / fine-tuned CLIP).
+\item Required baselines and unimodal arms; selection on validation, one test pass; one refinement round.
+\end{itemize}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\textbf{PBMC Multiome (RNA + ATAC)}\\
+Dropped the depth-tracking LSI component; VICReg selected. Learned alignment, not
+concatenation, gave the gain (ARI $+0.089$ over RNA alone).
+\column{0.49\textwidth}
+\textbf{ROCOv2 (images + captions)}\\
+Ladder: zero-shot $\to$ heads $\to$ fine-tuning. Nothing beat \textbf{zero-shot BiomedCLIP}
+(R@1 0.564 vs 0.053 for generic OpenCLIP); agent diagnosed overfitting and said so.
+\end{columns}
+\vspace{0.6em}
+\alert{Lesson:} hypothesis-driven refinement; failed hypotheses reported as findings.
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+\begin{frame}{Project 4 -- bioagent: from data + objective to a full analysis}
+\small
+\texttt{python -m bioagent.launch --data roco --objective "..." --export generated\_report\_2}
+
+\vspace{0.4em}
+\centering
+\begin{tikzpicture}[
+  st/.style={draw, rounded corners, font=\scriptsize, align=center, inner sep=3pt, text width=1.45cm},
+  >={Stealth[length=1.6mm]}, node distance=0.18cm]
+\node[st] (a) {\textbf{init}\\ profile +\\ challenges};
+\node[st, right=of a] (b) {\textbf{goals}\\ objective $\to$\\ goal/task};
+\node[st, right=of b] (c) {\textbf{registry}\\ tools that fit\\ the data};
+\node[st, right=of c] (d) {\textbf{plan}\\ validated,\\ locked};
+\node[st, right=of d] (e) {\textbf{execute}\\ comparisons,\\ criteria};
+\node[st, right=of e] (f) {\textbf{revise}\\ at most\\ once};
+\node[st, right=of f] (g) {\textbf{report}\\ MD, HTML,\\ PDF};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[->] (\x) -- (\y);
+\end{tikzpicture}
+
+\raggedright
+\begin{itemize}
+\item \textbf{Challenge detectors:} deterministic checks on the profile (sparsity, depth
+  confound, label leakage into text, imbalance, pretraining overlap, \dots); every challenge must be
+  \emph{addressed} or \emph{dismissed} in the plan.
+\item \textbf{Comparisons, not single picks:} candidates vs the simplest baseline; a
+  challenger must win a majority of metrics by $>0.02$; ties keep the baseline.
+\item \textbf{Pre-registered criteria} vs chance, null, baseline or floor.
+\item \textbf{Labels audit-only} outside prediction tasks; test split scored once.
+\item \textbf{Evidence tokens:} narrative cites numbers only as \texttt{[[key]]}; typed decimals are rejected.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+\begin{frame}{bioagent: challenges detected and how the agent responded}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Challenge & Evidence & Response \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{10x Multiome PBMC (9,627 cells)}}\\
+sparsity & RNA 94.8\%, ATAC 91.3\% zeros & HVG + PCA; TF-IDF/LSI \\
+ATAC depth confound & LSI 1 vs depth $|r|=0.91$ & dropped LSI component 1 \\
+imbalance, rare types & ratio 204 & dismissed: no classifier; labels audit-only \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{ROCOv2 (7,800 image--caption pairs)}}\\
+label leakage & modality named in 63\% of captions & predict modality from images only \\
+class imbalance & ratio 67, PET 31 train & macro-F1, balanced accuracy \\
+pretraining overlap & BiomedCLIP $\leftarrow$ PubMed Central & near-duplicate audit (1.8\% of test) \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8em}
+Same command, same model, same budget: \textbf{39 steps vs 19 steps}, different primary goals
+(structure discovery vs retrieval).
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+\begin{frame}{bioagent: results}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\footnotesize
+\textbf{PBMC} (14 min, \$2.23)
+\begin{itemize}
+\item WNN beat RNA-only on label-free stability (0.90 vs 0.82) and modality agreement
+\item 17 populations, ARI 0.72; lineage annotation 99.6\%
+\item 8/9 criteria; reported that WNN did \emph{not} beat RNA-only on RNA-derived labels
+\end{itemize}
+\textbf{ROCOv2} ($\approx$9 min, \$2.84)
+\begin{itemize}
+\item frozen BiomedCLIP kept: test R@10 0.917 (null 0.0075)
+\item modality from images: macro-F1 0.92 (majority 0.09); caption-swap AUROC 0.995
+\end{itemize}
+\column{0.25\textwidth}
+\includegraphics[width=\linewidth]{figures/pbmc_annot.png}\\[-0.2em]
+{\tiny PBMC: annotated WNN clusters}\\[0.3em]
+\includegraphics[width=\linewidth]{figures/roco_clusters.png}\\[-0.2em]
+{\tiny ROCO: image clusters (NMI 0.67 with modality)}
+\column{0.25\textwidth}
+\includegraphics[width=\linewidth]{figures/roco_recall.png}\\[-0.2em]
+{\tiny ROCO: recall@K; CCA below frozen}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 9
+\begin{frame}{What changed across the four agents}
+\small
+\begin{tabular}{@{}lp{11.5cm}@{}}
+\toprule
+Agent & Added \\
+\midrule
+dr-agent & locked toolbox, run directory as state, evidence-cited decisions, registered plan \\
+genagent & objective interpretation, multiple-choice questions, one refinement, replay \\
+mmrl & composable pipelines, required baselines and unimodal arms, validation-only selection \\
+bioagent & challenge detectors, goal vocabulary, typed tool registry, margin-based comparisons,
+pre-registered criteria, evidence tokens in the narrative, resumable headless runs \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8em}
+\alert{Trend:} each agent moved more checks from the prompt into code -- the model keeps
+the judgments, the toolkit enforces the rules.
+\end{frame}
+
+% ---------------------------------------------------------------- 10
+\begin{frame}{Strengths and limitations}
+\small
+\begin{columns}[T]
+\column{0.48\textwidth}
+\textbf{Strengths}
+\begin{itemize}
+\item Strategy adapts to data and objective
+\item Constrained: validator, baselines, margins, criteria
+\item Auditable: every number has an evidence key
+\item Cheap and reproducible: \$2--3, 10--15 min, replay
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{Limitations}
+\begin{itemize}
+\item Non-deterministic choices; one seed per run
+\item Defaults matter: ROCO contrastive heads never left their start, so alignment was only
+  partly tested (guidance now fixed)
+\item Agents developed on the same datasets they were shown on
+\item Headless robustness took engineering (Windows device names, usage limits)
+\end{itemize}
+\end{columns}
+
+\vspace{1em}
+\centering
+{\small Code: \texttt{github.com/CHENGHAO-WANG/AI\_agent\_for\_Complex\_Biomedical\_Data\_Analysis}}
+\end{frame}
+
+\begin{frame}[standout]
+Thank you
+\end{frame}
+
+\end{document}
