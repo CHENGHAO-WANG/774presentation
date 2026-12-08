@@ -157,6 +157,19 @@ Thank you.
   1. **`init`: profile and challenges (about the data, done by code).** The profile records each modality's type, size, sparsity and missingness, plus labels, batches and pairing. Fixed rules then check profile values against thresholds. Each challenge records its evidence, a severity and suggested remedies. Examples: RNA 94.8% zeros (PBMC, high sparsity); the first ATAC component tracks depth with |r| 0.91 (depth confound); modality named in 63% of ROCO captions (label leakage). Challenges don't depend on the objective.
   2. **Goals: objective → goal vocabulary (about the question, done by the agent).** The language model maps the free-text objective onto a fixed list: structure discovery, integration, cross-modal relation, prediction, differential characterization, atypicality, controlled synthesis. Each goal gets a task and a role. ROCO: retrieval primary; clustering, topic characterization, modality classification and pair discordance secondary. The fixed vocabulary lets the registry offer the right tools and the validator check that every goal has steps and criteria.
   3. **How they meet.** Goals decide *what* to analyse; challenges decide *how* to do it safely. Example: the leakage challenge forces modality prediction from images only. Every challenge must be addressed (naming steps) or dismissed (with a reason), or the validator rejects the plan.
+- *What does "validated, locked" mean on slide 6?* Short answer: the plan is checked by code before it runs, and once it runs it's frozen. The agent can revise it only once, and the report shows what changed.
+  - **Validated.** The agent writes the plan as JSON; `bioagent plan` checks it and rejects it with a list of errors if any rule is broken, and the agent fixes and resubmits. Checks:
+    - every goal is in the vocabulary and served by a step or comparison;
+    - every challenge is addressed or dismissed with an explanation;
+    - each tool exists, passed its smoke test and fits the data;
+    - wiring is type-correct (e.g. no embedding where a graph is expected);
+    - no unknown parameters;
+    - no label-reading tools or evaluators outside prediction;
+    - agent code is glue only, never models;
+    - comparisons have a baseline among the candidates, a margin and a direction per metric;
+    - criteria have a valid operator, target and evidence key.
+  - **Locked.** The plan is saved with a timestamp. Before anything runs, the agent can still resubmit. Once any step has run, a new plan is refused ("the plan is locked… use `revise`"). This is pre-registration: the agent can't move targets, drop candidates or add metrics after seeing results.
+  - **The one exception.** `revise` allows one change after execution, with a rationale and the criterion that triggered it. It is validated like the original, and the report shows original and revised results.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
