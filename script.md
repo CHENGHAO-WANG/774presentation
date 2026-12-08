@@ -205,6 +205,18 @@ Thank you.
   - The renderer refuses the report if a token doesn't resolve, or if a decimal or percentage is typed directly. Plain counts are fine. `|pct` formats a value as a percentage.
   - Why: language models can misremember, round or mix up numbers (e.g. quote a validation score as a test score). The model chooses *which* number to cite; the toolkit supplies *the value*.
   - Scope: tokens guarantee the numbers, not the wording around them.
+- *What does "8/9 criteria" on slide 8 mean?* Short answer: the agent set nine pass/fail tests before running; eight passed, and the one that failed (WNN beating RNA-only on RNA-derived labels) is reported as a finding. The nine PBMC criteria:
+  1. Clusters vs reference cell types: ARI 0.72 ≥ 0.5 (floor), pass.
+  2. WNN beats ATAC-only on labels: 0.722 > 0.711 (baseline), pass.
+  3. **WNN beats RNA-only on labels: 0.722 vs target 0.761 (baseline), fail.**
+  4. WNN neighbourhoods agree with both modalities better than RNA-only: 0.172 > 0.053 (baseline, label-free), pass.
+  5. Marker annotation matches reference lineage: 99.6% ≥ 80% (floor), pass.
+  6. Peak–gene correlations beat the other-chromosome null: median r 0.89 (null), pass.
+  7. Significant links mostly positive: 100% ≥ 70% (floor), pass.
+  8. Flow scorer beats kNN at detecting synthetic odd cells: AUROC 0.95 > 0.71 (baseline), pass.
+  9. Contrastive space detects swapped pairs: AUROC 0.99 ≥ 0.8 (floor), pass.
+
+  The failure was flagged in advance as a "hard test": the labels are mostly RNA-derived, which favours RNA-only. Combining modalities did help on the label-free measures. ROCO had 8 criteria: 7 passed, and 1 was weak (alignment beats frozen BiomedCLIP: close, but short of the target).
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
