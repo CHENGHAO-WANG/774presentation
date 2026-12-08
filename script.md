@@ -43,7 +43,7 @@ Project 2 is generative modeling. It turns the objective into generation, class 
 One check on the slide is the **memorisation probe**. It asks whether the model is just copying its training data. For each generated sample, it measures how close the sample is to its nearest training example. If generated samples sit much closer to training examples than real samples normally sit to each other, they are near-copies, and that class gets flagged.
 
 Two moments stood out:
-- **PathMNIST.** The top-ranked diffusion model failed the memorisation probe on four classes. The agent refused it. Its hypothesis was that strong guidance pushes samples toward training prototypes, so it retrained with lower guidance, and recall went from 0.55 to 0.82.
+- **PathMNIST.** The top-ranked diffusion model failed the memorisation probe on four classes. The agent refused it. Its hypothesis was that strong guidance pushes samples toward training prototypes, so it retrained with lower guidance, and recall went from 0.55 to 0.82. Recall here measures how much of the real data's variety the generated images cover, so they covered about half before and over 80% after, with realism unchanged.
 - **PBMC3k.** There were only nine megakaryocytes, so it capped how much of each class could be synthetic.
 
 The lesson: the agent reasons beyond the ranking score.
@@ -118,6 +118,7 @@ Thank you.
 **If short on time:** shorten slides 3–5 to one sentence each, i.e. the lesson line.
 **Likely questions:**
 - *What is the memorisation probe, exactly?* For 200 generated samples per class, the distance to the closest training record is compared with typical real-to-real distances. A class scoring above 0.15 is flagged. The threshold is a heuristic, not calibrated.
+- *What does "recall" mean for generated data?* It is the fraction of real samples that have a generated sample nearby, measured with k-nearest-neighbour neighbourhoods in a feature space. Its partner, precision, is the fraction of generated samples that look real. On PathMNIST, precision stayed about the same (0.53 to 0.52) while recall rose from 0.55 to 0.82.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
 - *Why did alignment fail on ROCO?* BiomedCLIP was pretrained on PubMed Central, the same source ROCO comes from, so there's little left to adapt. CCA was really tested and was worse. The contrastive heads overfit.
