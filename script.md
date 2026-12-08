@@ -199,6 +199,12 @@ Thank you.
     3. Labels carry biases. PBMC labels are mostly RNA-derived, so choosing by them would favour RNA-only (ARI 0.74 vs 0.72) for resembling how the labels were made; label-free metrics clearly favoured WNN.
   - **Test split scored once.** Train fits models, validation chooses, test measures the chosen method once at the end.
   - **Why once (the winner's curse).** Five equally good methods (true 0.90) score 0.89, 0.91, 0.88, 0.92, 0.90 on one test set by luck. Picking and reporting the best gives 0.92, and that 0.02 is luck that won't repeat. Choosing on validation puts the luck into the validation score; the untouched test set then gives an honest estimate. That's the pattern in the runs: ROCO R@10 validation 0.934 → test 0.917; macro-F1 0.941 → 0.920. The small drop shows the rule working.
+- *What are evidence tokens?* Short answer: the agent never types numbers into the report; it cites them by name, and the toolkit fills in the real values, so every number traces back to the computation.
+  - Every computed number has a name (an **evidence key**), e.g. `rtest.mean_r10`, `cmp.retr.frozen.mean_r10`, `profile.n_samples`.
+  - In the narrative the agent writes `[[rtest.mean_r10]]` instead of "0.917", and the renderer substitutes the value. Real example: "frozen BiomedCLIP reached mean R@10 `[[rtest.mean_r10]]`, against `[[rtest.null_mean_r10]]` for a shuffled-caption null" becomes "… 0.917, against 0.0075 …".
+  - The renderer refuses the report if a token doesn't resolve, or if a decimal or percentage is typed directly. Plain counts are fine. `|pct` formats a value as a percentage.
+  - Why: language models can misremember, round or mix up numbers (e.g. quote a validation score as a test score). The model chooses *which* number to cite; the toolkit supplies *the value*.
+  - Scope: tokens guarantee the numbers, not the wording around them.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
