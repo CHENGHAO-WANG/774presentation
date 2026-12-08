@@ -142,6 +142,11 @@ Thank you.
   - PBMC clusters vs reference cell types: 0.72.
   - Stability, comparing subsample clusters with full-data clusters, no labels involved: WNN 0.90.
   - Project 3: VICReg +0.089 over RNA alone.
+- *What is R@1?* Recall at 1: the fraction of queries where the correct match is ranked first. For each test image, all 1,000 test captions are ranked by similarity, and we check whether the image's own caption comes first. The same is done from captions to images, and Project 3 averaged the two directions.
+  - BiomedCLIP 0.564: the exact caption came first 56% of the time, out of 1,000.
+  - OpenCLIP 0.053; random guessing 0.001.
+  - R@K counts a hit anywhere in the top K. Project 4 reports R@10: test 0.917.
+  - R@1 understates quality: only the original pair counts, so an equally good caption for the same image still counts as a miss.
 - *What is the ladder on the ROCO side of slide 5?* Three levels of using a pretrained image–text model, from cheapest to most expensive. Every level uses the same pretrained BiomedCLIP. The levels differ only in how much extra training on ROCO happens afterwards. OpenCLIP is a different pretrained model and was compared at level 1 only.
   1. **Zero-shot (train nothing).** Use BiomedCLIP as is: images and captions become vectors, and retrieval matches them by similarity. General-purpose OpenCLIP was run too, to test whether a medical model matters.
   2. **Projection heads (train a small add-on).** BiomedCLIP stays frozen; a small trainable network on top of each tower is trained on ROCO pairs.
