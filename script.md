@@ -138,6 +138,10 @@ Thank you.
   4. Reference labels are checked separately, in a pre-registered criterion, not used for selection. WNN ARI 0.72 vs RNA-only 0.74, so that criterion failed. The labels are RNA-derived, which favours RNA-only.
 
   Project 3 did the same with shared downstream tasks: k-means ARI, a classifier and retrieval, selection on validation, a margin of 0.03, and one test pass. That is how VICReg showed +0.089 ARI over RNA alone, while concatenation fell below RNA alone.
+- *What is ARI?* The Adjusted Rand Index measures how well two groupings of the same cells agree, usually clusters vs reference labels. It looks at every pair of cells and asks whether both groupings agree: same group in both, or different groups in both. Then it corrects for the agreement random grouping would give. 1 is perfect, 0 is random, and it does not need the same number of groups (17 clusters vs 19 cell types is fine). In this talk:
+  - PBMC clusters vs reference cell types: 0.72.
+  - Stability, comparing subsample clusters with full-data clusters, no labels involved: WNN 0.90.
+  - Project 3: VICReg +0.089 over RNA alone.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
