@@ -170,6 +170,15 @@ Thank you.
     - criteria have a valid operator, target and evidence key.
   - **Locked.** The plan is saved with a timestamp. Before anything runs, the agent can still resubmit. Once any step has run, a new plan is refused ("the plan is locked… use `revise`"). This is pre-registration: the agent can't move targets, drop candidates or add metrics after seeing results.
   - **The one exception.** `revise` allows one change after execution, with a rationale and the criterion that triggered it. It is validated like the original, and the report shows original and revised results.
+- *How are candidates compared with each other, not just with the baseline?* Short answer: each candidate is scored against the baseline. Among those that clearly beat it, the one with the most wins is selected, and on a tie the one with the largest average improvement.
+  1. **Each challenger vs the baseline.** Per metric: a win if better by more than the margin (0.02), a loss if worse by more than the margin, otherwise a tie. A challenger qualifies with a majority of wins and more wins than losses.
+  2. **Among qualifiers:** most wins; on a tie, the largest average improvement over the baseline. If none qualifies, the baseline is kept.
+  - **PBMC example** (baseline RNA-only: stability 0.821, agreement 0.033, held-out R² 0.443):
+    - ATAC-only: 1 win, 1 loss, does not qualify.
+    - Multimodal VAE: 2 losses, does not qualify.
+    - Concatenation and WNN: 3 wins each, both qualify.
+    - The tie is broken by average improvement: WNN +0.109 vs concatenation +0.061, so WNN is selected.
+  - **Limitation:** challengers are not compared head-to-head with a margin, so a tiny difference could decide between two qualifiers. Here WNN also beat concatenation by more than 0.02 on every metric, but the code does not check that.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
