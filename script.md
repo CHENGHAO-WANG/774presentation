@@ -94,7 +94,7 @@ Keeping the baseline is a finding, not a failure. It matches what mmrl found in 
 
 ## Slide 9. What changed (6:50–7:25)
 
-Looking across the four agents, each one moved more checks from the prompt into code:
+Each row of the table shows what that agent added on top of the ones before it. The features accumulate, so later agents keep everything above them. Looking across the four, each one moved more checks from the prompt into code:
 - dr-agent introduced the locked toolbox and evidence-cited decisions.
 - genagent added objective interpretation and refinement.
 - mmrl added required baselines.
@@ -217,6 +217,7 @@ Thank you.
   9. Contrastive space detects swapped pairs: AUROC 0.99 ≥ 0.8 (floor), pass.
 
   The failure was flagged in advance as a "hard test": the labels are mostly RNA-derived, which favours RNA-only. Combining modalities did help on the label-free measures. ROCO had 8 criteria: 7 passed, and 1 was weak (alignment beats frozen BiomedCLIP: close, but short of the target).
+- *On slide 9, "added" compared with what?* Compared with the agents in the rows above. dr-agent is first, so its row is what it started with; each later row lists only what was new, and earlier features carry forward (e.g. bioagent keeps dr-agent's locked toolbox). A more precise header would be "New in this agent". Caveat if pressed: a few items sit on the wrong row. Compulsory baselines, margins and resumable headless runs already existed in dr-agent. Genuinely new in bioagent are the challenge detectors, the goal vocabulary, the typed registry of 69 tools, pre-registered pass/fail criteria, label-audit enforcement, evidence tokens in the report and the majority-of-metrics win rule.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
