@@ -34,7 +34,7 @@ Project 1 does dimension reduction on unseen data. It profiles the data, then no
 
 The key idea: the winner is the *smallest* dimension within a margin of the best score. It also reports a "path of winners", which says how much one extra dimension is worth. On PBMC3k, 83-dimensional PCA scored best, but Isomap with 7 dimensions wins once a dimension costs more than 0.002 of score.
 
-The lesson: a cited number is a real number, but it can still be over-read.
+The lesson: the best answer isn't always the top score. The agent prefers the simplest result that's as good.
 
 ## Slide 4. genagent (2:25–3:10)
 
