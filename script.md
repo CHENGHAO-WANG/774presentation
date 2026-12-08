@@ -142,7 +142,7 @@ Thank you.
   - PBMC clusters vs reference cell types: 0.72.
   - Stability, comparing subsample clusters with full-data clusters, no labels involved: WNN 0.90.
   - Project 3: VICReg +0.089 over RNA alone.
-- *What is the ladder on the ROCO side of slide 5?* Three levels of using a pretrained image–text model, from cheapest to most expensive. Each level trains more of the model than the one below.
+- *What is the ladder on the ROCO side of slide 5?* Three levels of using a pretrained image–text model, from cheapest to most expensive. Every level uses the same pretrained BiomedCLIP. The levels differ only in how much extra training on ROCO happens afterwards. OpenCLIP is a different pretrained model and was compared at level 1 only.
   1. **Zero-shot (train nothing).** Use BiomedCLIP as is: images and captions become vectors, and retrieval matches them by similarity. General-purpose OpenCLIP was run too, to test whether a medical model matters.
   2. **Projection heads (train a small add-on).** BiomedCLIP stays frozen; a small trainable network on top of each tower is trained on ROCO pairs.
   3. **Fine-tuning (train part of the model).** The last two transformer blocks of both towers are retrained on ROCO: 29.6 million parameters and 45% of the time budget.
