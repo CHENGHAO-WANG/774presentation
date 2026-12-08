@@ -40,8 +40,10 @@ The lesson: the best answer isn't always the top score. The agent prefers the si
 
 Project 2 is generative modeling. It turns the objective into generation, class balancing, or representation, and picks models from different families.
 
+One check on the slide is the **memorisation probe**. It asks whether the model is just copying its training data. For each generated sample, it measures how close the sample is to its nearest training example. If generated samples sit much closer to training examples than real samples normally sit to each other, they are near-copies, and that class gets flagged.
+
 Two moments stood out:
-- **PathMNIST.** The top-ranked diffusion model was memorising four classes. The agent refused it. Its hypothesis was that strong guidance pushes samples toward training prototypes, so it retrained with lower guidance, and recall went from 0.55 to 0.82.
+- **PathMNIST.** The top-ranked diffusion model failed the memorisation probe on four classes. The agent refused it. Its hypothesis was that strong guidance pushes samples toward training prototypes, so it retrained with lower guidance, and recall went from 0.55 to 0.82.
 - **PBMC3k.** There were only nine megakaryocytes, so it capped how much of each class could be synthetic.
 
 The lesson: the agent reasons beyond the ranking score.
@@ -115,6 +117,7 @@ Thank you.
 
 **If short on time:** shorten slides 3–5 to one sentence each, i.e. the lesson line.
 **Likely questions:**
+- *What is the memorisation probe, exactly?* For 200 generated samples per class, the distance to the closest training record is compared with typical real-to-real distances. A class scoring above 0.15 is flagged. The threshold is a heuristic, not calibrated.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
 - *Why did alignment fail on ROCO?* BiomedCLIP was pretrained on PubMed Central, the same source ROCO comes from, so there's little left to adapt. CCA was really tested and was worse. The contrastive heads overfit.
