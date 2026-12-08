@@ -142,6 +142,12 @@ Thank you.
   - PBMC clusters vs reference cell types: 0.72.
   - Stability, comparing subsample clusters with full-data clusters, no labels involved: WNN 0.90.
   - Project 3: VICReg +0.089 over RNA alone.
+- *What is the ladder on the ROCO side of slide 5?* Three levels of using a pretrained image–text model, from cheapest to most expensive. Each level trains more of the model than the one below.
+  1. **Zero-shot (train nothing).** Use BiomedCLIP as is: images and captions become vectors, and retrieval matches them by similarity. General-purpose OpenCLIP was run too, to test whether a medical model matters.
+  2. **Projection heads (train a small add-on).** BiomedCLIP stays frozen; a small trainable network on top of each tower is trained on ROCO pairs.
+  3. **Fine-tuning (train part of the model).** The last two transformer blocks of both towers are retrained on ROCO: 29.6 million parameters and 45% of the time budget.
+
+  Each level must beat the one below it to justify its cost. None did. Zero-shot BiomedCLIP reached R@1 0.564, against 0.053 for OpenCLIP. Fine-tuning overfit: validation loss was best after one epoch, then rose. The heads lost information: validation loss 1.45 vs 0.59 for the pretrained model. One fix for each, gentler fine-tuning and wider heads, still did not beat zero-shot, so the simplest level was selected. Project 4 later reached the same conclusion.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
