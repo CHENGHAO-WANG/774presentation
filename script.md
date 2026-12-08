@@ -125,7 +125,7 @@ Thank you.
 - *Why not fuse first, then apply a stage method?* We allow it: early fusion, i.e. standardise and concatenate both modalities, then run one stage method, is a candidate type. Usually it works worse, for three reasons:
   - **One modality dominates.** RNA (36,601 genes, counts) and ATAC (101,190 peaks, near-binary) differ in size, scale and type, so the modality with more features or more variance takes over.
   - **Each modality needs its own reduction.** PCA suits RNA; TF-IDF/LSI suits ATAC, with the depth component dropped.
-  - **Alignment needs two views.** CCA, CLIP-style InfoNCE and VICReg relate view A to view B of the same cell; after merging, there are no two views left.
+  - **Fusing first rules out the best fusion methods.** Before any stage method, the only fusion possible is concatenation. The alignment methods (CCA, CLIP-style InfoNCE, VICReg) need each cell's RNA and ATAC as two separate inputs, so they can learn which patterns match. Once the modalities are merged into one matrix, no later step can compare them. Fuse-first therefore leaves only concatenation, which was the weakest option.
 
   The evidence: in Project 3, concatenation fell below RNA alone on test, while VICReg alignment gave ARI +0.089. In Project 4, WNN beat concatenation on PBMC.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
