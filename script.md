@@ -128,6 +128,16 @@ Thank you.
   - **Fusing first rules out the best fusion methods.** Before any stage method, the only fusion possible is concatenation. The alignment methods (CCA, CLIP-style InfoNCE, VICReg) need each cell's RNA and ATAC as two separate inputs, so they can learn which patterns match. Once the modalities are merged into one matrix, no later step can compare them. Fuse-first therefore leaves only concatenation, which was the weakest option.
 
   The evidence: in Project 3, concatenation fell below RNA alone on test, while VICReg alignment gave ARI +0.089. In Project 4, WNN beat concatenation on PBMC.
+- *How do you show that two modalities beat one?* Every candidate gets the same test on the same cells and splits, with the single-modality version as the baseline. In Project 4 on PBMC there were five candidates: RNA-only (baseline), ATAC-only, concatenation, WNN and a multimodal VAE.
+  1. Each candidate becomes a kNN graph.
+  2. Each graph is scored with three label-free metrics:
+     - **Stability:** re-cluster 80% subsamples and compare with the full clustering by ARI. RNA-only 0.82, WNN 0.90.
+     - **Balanced modality agreement:** overlap of each cell's neighbours with its neighbours in the RNA-only graph and in the ATAC-only graph, taking the worse of the two. A one-modality graph agrees with itself but not with the other modality, so it scores low. RNA-only 0.03, WNN 0.17.
+     - **Held-out modality prediction:** predict each cell's RNA and ATAC profiles from its neighbours' average, leaving the cell itself out, and average the R² over both. RNA-only 0.44, WNN 0.55.
+  3. A challenger replaces the baseline only if it wins most metrics by more than 0.02. WNN won all three.
+  4. Reference labels are checked separately, in a pre-registered criterion, not used for selection. WNN ARI 0.72 vs RNA-only 0.74, so that criterion failed. The labels are RNA-derived, which favours RNA-only.
+
+  Project 3 did the same with shared downstream tasks: k-means ARI, a classifier and retrieval, selection on validation, a margin of 0.03, and one test pass. That is how VICReg showed +0.089 ARI over RNA alone, while concatenation fell below RNA alone.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
