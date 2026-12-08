@@ -179,6 +179,18 @@ Thank you.
     - Concatenation and WNN: 3 wins each, both qualify.
     - The tie is broken by average improvement: WNN +0.109 vs concatenation +0.061, so WNN is selected.
   - **Limitation:** challengers are not compared head-to-head with a margin, so a tiny difference could decide between two qualifiers. Here WNN also beat concatenation by more than 0.02 on every metric, but the code does not check that.
+- *What does "pre-registered criteria vs chance, null, baseline or floor" mean?* Short answer: before running, the agent writes down pass/fail tests comparing each key result with random guessing, a scrambled control, the simple default, or a minimum standard, so it can't adjust the bar after seeing the results.
+  - **A criterion** is one inequality, metric op target, e.g. `rtest.mean_r10 > 0.11`. After execution it is marked pass, weak (close but short) or fail.
+  - **Pre-registered:** written into the plan before anything runs, then locked.
+  - **Chance** (better than guessing?): ROCO test R@10 0.917 > random 0.01 + 0.1. Pass.
+  - **Null** (is the signal real?): ROCO R@10 vs shuffled captions (0.0075 + 0.1), pass. PBMC peak–gene links: median r 0.89 vs a null from other chromosomes, pass.
+  - **Baseline** (was the method worth it?): ROCO alignment vs frozen (0.934 vs 0.954 target), weak. PBMC WNN vs RNA-only on labels (0.722 vs 0.761), fail. Flow scorer vs kNN (0.95 vs 0.71), pass.
+  - **Floor** (good enough to use?): PBMC ARI 0.72 ≥ 0.5; ROCO balanced accuracy 0.967 ≥ 0.7. Pass.
+  - A result can pass one kind and fail another, and the report shows the failures too.
+- *What is a null?* The same analysis run on data where the relationship being tested has been deliberately broken, with everything else unchanged. Like a placebo in a drug trial, it shows the score you'd get without a real effect.
+  - **PBMC peak–gene links.** B-cell peaks and B-cell genes correlate just because both follow cell type, even without regulation. The null uses accessibility-matched peaks on other chromosomes, too far away to regulate the gene. Real nearby peaks: median r 0.89. Null: −0.04. So the links are more than shared cell type.
+  - **ROCO shuffled captions.** Captions are shuffled among images and scored as if they were true pairs: R@10 0.0075, vs 0.917 for the real pairs.
+  - **Null vs chance.** Chance is a formula (10 of 1,000 = 0.01). A null actually re-runs the analysis, so it captures effects the formula misses, like cell-type co-variation. On PBMC there is no simple chance formula, so the null is the fair comparison.
 - *What is the per-class probe?* For each class, 200 samples are generated and checked on their own: class consistency (does a classifier trained on real cells recognise them as that class?) and memorisation. Averages hide rare classes: scANVI and the CVAE scored 0.75 and 0.72 overall, but 0.01 on megakaryocytes, against 0.99 for latent-diffusion scVI.
 - *Why not let the model write code?* Then numbers can't be trusted or replayed. Custom code is limited to data adapters and figures.
 - *How do you know the agent isn't overfitting to these datasets?* We don't fully know. It's listed as a limitation, and an unseen dataset would be the real test.
